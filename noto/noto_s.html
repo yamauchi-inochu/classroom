@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>能登半島地震の空中写真</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin="anonymous">
+  <style>
+    body { margin: 0; }
+    #map { position: relative; height: 100vh; height: 100dvh; }
+    #map::before,
+    #map::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 650;
+      pointer-events: none;
+      background: #252525;
+      box-shadow: 0 0 0 1px #fff;
+    }
+    #map::before { width: 22px; height: 2px; }
+    #map::after { width: 2px; height: 22px; }
+    .leaflet-control-layers-list {
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <main id="map" aria-label="能登半島地震の空中写真を切り替える地図"></main>
+  <noscript>地図を表示するにはJavaScriptを有効にしてください。</noscript>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin="anonymous"></script>
+  <script>
+    const minZoom = 2;
+    const maxZoom = 18;
+
+    function readMapView() {
+      const match = location.hash.match(/^#(\d{1,2})\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);
+      if (!match) return null;
+
+      const [, zoom, lat, lng] = match.map(Number);
+      if (zoom < minZoom || zoom > maxZoom || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return null;
+      }
+
+      return { center: [lat, lng], zoom };
+    }
+
+    const initialView = readMapView() ?? { center: [37.1724, 136.9226], zoom: 10 };
+    const map = L.map('map', { ...initialView, minZoom, maxZoom });
+
+    function updateMapUrl() {
+      const { lat, lng } = map.getCenter().wrap();
+      const hash = '#' + map.getZoom() + '/' + lat.toFixed(6) + '/' + lng.toFixed(6);
+      if (location.hash === hash) return;
+      if (location.protocol === 'file:') {
+        location.replace(hash);
+      } else {
+        history.replaceState(history.state, '', hash);
+      }
+    }
+
+    map.on('moveend', updateMapUrl);
+    window.addEventListener('hashchange', () => {
+      const view = readMapView();
+      if (view) map.setView(view.center, view.zoom, { animate: false });
+      updateMapUrl();
+    });
+    updateMapUrl();
+
+    const tileUrl = 'https://cyberjapandata.gsi.go.jp/xyz/';
+    const sourceUrl = 'https://maps.gsi.go.jp/development/ichiran.html';
+
+    function tileLayer(id, minZoom, sourceLabel) {
+      return L.tileLayer(tileUrl + id + '/{z}/{x}/{y}.png', {
+        minZoom,
+        maxZoom: 18,
+        attribution: '<a href="' + sourceUrl + '">' + sourceLabel + '</a>'
+      });
+    }
+
+    tileLayer('pale', 2, '地理院タイル・淡色地図').addTo(map);
+
+    const imagery = [
+      ["穴水地区（2024年1月5日）", "20240102_noto_anamizu_0105do", 10, "令和6年能登半島地震 穴水地区 正射画像（2024年1月5日撮影）"],
+      ["穴水地区（2024年1月11日）", "20240102noto_anamizu_0111do", 10, "令和6年能登半島地震 穴水地区 正射画像（2024年1月11日撮影）"],
+      ["穴水地区（2024年1月14日）", "20240102noto_anamizu_0114do", 10, "令和6年能登半島地震 穴水地区 正射画像（2024年1月14日撮影）"],
+      ["穴水地区（2024年1月17日）", "20240102noto_anamizu_0117do", 10, "令和6年能登半島地震 穴水地区 正射画像（2024年1月17日撮影）"],
+      ["七尾地区（2024年1月5日）", "20240102_noto_nanao_0105do", 10, "令和6年能登半島地震 七尾地区 正射画像（2024年1月5日撮影）"],
+      ["七尾地区（2024年1月17日）", "20240102noto_nanao_0117do", 10, "令和6年能登半島地震 七尾地区 正射画像（2024年1月17日撮影）"],
+      ["珠洲地区（2024年1月2日）", "20240102noto_suzu_0102do", 10, "令和6年能登半島地震 珠洲地区 正射画像（2024年1月2日撮影）"],
+      ["珠洲地区（2024年1月5日）", "20240102_noto_suzu_0105do", 10, "令和6年能登半島地震 珠洲地区 正射画像（2024年1月5日撮影）"],
+      ["珠洲地区（2024年1月14日）", "20240102noto_suzu_0114do", 10, "令和6年能登半島地震 珠洲地区 正射画像（2024年1月14日撮影）"],
+      ["輪島東地区（2024年1月2日）", "20240102noto_wazimahigashi_0102do", 10, "令和6年能登半島地震 輪島東地区 正射画像（2024年1月2日撮影）"],
+      ["輪島東地区（2024年1月14日）", "20240102noto_wazimahigashi_0114do", 10, "令和6年能登半島地震 輪島東地区 正射画像（2024年1月14日撮影）"],
+      ["輪島中地区（2024年1月2日）", "20240102noto_wazimanaka_0102do", 10, "令和6年能登半島地震 輪島中地区 正射画像（2024年1月2日撮影）"],
+      ["輪島中地区（2024年1月5日）", "20240102_noto_wazimanaka_0105do", 10, "令和6年能登半島地震 輪島中地区 正射画像（2024年1月5日撮影）"],
+      ["輪島中地区（2024年1月11日）", "20240102noto_wazimanaka_0111do", 10, "令和6年能登半島地震 輪島中地区 正射画像（2024年1月11日撮影）"],
+      ["輪島西地区（2024年1月11日）", "20240102noto_wazimanishi_0111do", 10, "令和6年能登半島地震 輪島西地区 正射画像（2024年1月11日撮影）"],
+      ["輪島西地区（2024年1月17日）", "20240102noto_wazimanishi_0117do", 10, "令和6年能登半島地震 輪島西地区 正射画像（2024年1月17日撮影）"],
+      ["2022年（ズームインして表示）", "nendophoto2022", 14, "年度別空中写真（2007年以降）"],
+      ["2021年（ズームインして表示）", "nendophoto2021", 14, "年度別空中写真（2007年以降）"],
+      ["2020年（ズームインして表示）", "nendophoto2020", 14, "年度別空中写真（2007年以降）"],
+      ["2010年（ズームインして表示）", "nendophoto2010", 14, "年度別空中写真（2007年以降）"]
+    ];
+
+    const overlays = {};
+    for (const [label, id, minZoom, sourceLabel] of imagery) {
+      overlays[label] = tileLayer(id, minZoom, sourceLabel);
+    }
+
+    L.control.layers(null, overlays, { collapsed: true }).addTo(map);
+  </script>
+</body>
+</html>
